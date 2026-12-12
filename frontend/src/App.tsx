@@ -35,11 +35,27 @@ export function App() {
   const [section, setSection] = useState<NavSection>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [clinicId, setClinicId] = useState("clinic-01");
-  const [apiToken, setApiToken] = useState("");
+  const [clinicId, setClinicId] = useState(
+    () => sessionStorage.getItem("clinic_id") ?? "clinic-01"
+  );
+  const [apiToken, setApiToken] = useState(
+    () => sessionStorage.getItem("session_token") ?? ""
+  );
   const [authInfo, setAuthInfo] = useState<AuthMeResponse | null>(null);
 
   useEffect(() => {
+    sessionStorage.setItem("clinic_id", clinicId);
+  }, [clinicId]);
+
+  useEffect(() => {
+    sessionStorage.setItem("session_token", apiToken);
+  }, [apiToken]);
+
+  useEffect(() => {
+    if (!apiToken.trim()) {
+      setAuthInfo(null);
+      return;
+    }
     fetchAuthMe(apiToken)
       .then(setAuthInfo)
       .catch(() => setAuthInfo(null));

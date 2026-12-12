@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchDashboardOverview } from "../services/dashboardApi";
 import type { DashboardOverviewResponse } from "../types/dashboard";
 
@@ -12,7 +12,13 @@ export function DashboardOverview({ clinicId, apiToken }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadOverview = useCallback(() => {
+    if (!apiToken.trim()) {
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return () => {};
+    }
     let active = true;
     setLoading(true);
     setError(null);
@@ -31,6 +37,16 @@ export function DashboardOverview({ clinicId, apiToken }: Props) {
     };
   }, [clinicId, apiToken]);
 
+  useEffect(() => loadOverview(), [loadOverview]);
+
+  if (!apiToken.trim()) {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+        Paste your <span className="font-semibold text-slate-900">Session Token</span> in the top bar to load the dashboard for <span className="font-mono">{clinicId}</span>.
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -41,8 +57,15 @@ export function DashboardOverview({ clinicId, apiToken }: Props) {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        {error} (Ensure clinic &apos;{clinicId}&apos; is configured and your token is valid.)
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex items-center justify-between gap-3">
+        <span>{error} (Ensure clinic &apos;{clinicId}&apos; is configured and your token is valid.)</span>
+        <button
+          type="button"
+          onClick={loadOverview}
+          className="shrink-0 rounded-md bg-amber-900 px-3 py-1 text-xs font-medium text-white hover:bg-amber-800"
+        >
+          Retry
+        </button>
       </div>
     );
   }
