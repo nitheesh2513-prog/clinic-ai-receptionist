@@ -1,0 +1,65 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: clinic-ai-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ENABLE_IN_PROCESS_WORKER: "false"
+      LOG_FORMAT: "json"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - clinic_net
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: clinic-ai-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.jobs.run_worker"]
+    env_file:
+      - .env
+    environment:
+      LOG_FORMAT: "json"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - clinic_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: clinic-ai-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - clinic_net
+
+networks:
+  clinic_net:
+    driver: bridge
